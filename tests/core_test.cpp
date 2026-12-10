@@ -1,5 +1,4 @@
-// Host-side tests for the Unity-independent core (no headset needed).
-// Run: sh tests/run.sh
+// Core tests, no headset needed. Run: sh tests/run.sh
 
 #include "Core/ImageDecode.hpp"
 #include "Core/Model.hpp"
@@ -35,7 +34,6 @@ static int checks = 0;
         }                                                                                                     \
     } while (0)
 
-// The example from the QuestSaber API description, plus edge cases.
 static char const* sampleList = R"JSON([
   {
     "saber_id": "100476",
@@ -120,13 +118,12 @@ static void TestParsing() {
     CHECK_EQ(b.creatorName, std::string("Jackie"));
 
     auto const& c = (*list)[2];
-    CHECK_EQ(c.id, std::string("100500"));  // numeric id accepted
+    CHECK_EQ(c.id, std::string("100500"));
     CHECK(!c.hasAlt);                       // has_alt without a path is ignored
-    CHECK(c.downloads == 12);               // numeric string accepted
+    CHECK(c.downloads == 12);
     CHECK_EQ(c.name, std::string("Model 100500"));
     CHECK_EQ(JoinTags(c.tags), std::string("Fresnel, Custom colors"));
 
-    // empty list and invalid documents
     auto empty = ParseModelList("[]");
     CHECK(empty.has_value() && empty->empty());
     CHECK(!ParseModelList("{\"error\":\"x\"}", &error).has_value());

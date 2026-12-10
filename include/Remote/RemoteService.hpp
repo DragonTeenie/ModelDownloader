@@ -1,9 +1,6 @@
 #pragma once
 
-// The QuestSaber remote: one background worker thread that pairs the headset,
-// polls for tasks (adaptive interval), executes them in order and reports the
-// results. It never touches Unity: the game glue (RemoteGlue.cpp) feeds it the
-// game state and receives callbacks, which it moves to the main thread itself.
+// The remote: one background thread that pairs the headset, polls for tasks and runs them. No Unity here; RemoteGlue feeds it the game state.
 
 #include <cstdint>
 #include <functional>
@@ -28,7 +25,7 @@ namespace QuestSaber::Remote {
         bool enabled = true;
         bool linked = false;
         Connection connection = Connection::Disabled;
-        std::string statusText;  // short, for the UI
+        std::string statusText;
         int64_t lastContact = 0;  // unix seconds, 0 = never
         std::vector<std::string> accounts;
 
@@ -38,7 +35,7 @@ namespace QuestSaber::Remote {
         int64_t pairingExpiresAt = 0;
         std::string pairingError;
 
-        std::vector<ActivityItem> activity;  // newest first, max 10
+        std::vector<ActivityItem> activity;
         std::string currentTask;
         float currentProgress = -1;
         int pendingModChanges = 0;  // mod changes since start: restart needed
@@ -52,13 +49,10 @@ namespace QuestSaber::Remote {
     };
 
     struct Callbacks {
-        /// Snapshot changed (worker thread).
         std::function<void()> changed;
-        /// One short message to show in the menu (worker thread; only sent while in the menu).
         std::function<void(std::string const&)> notify;
-        /// Songs/playlists changed: refresh SongCore (worker thread; only sent while in the menu).
         std::function<void()> refreshSongs;
-        /// Optional mods present (called on the worker thread; must be thread safe).
+        // called on the worker thread
         std::function<bool()> songCoreLoaded;
         std::function<bool()> playlistsSupported;
     };
@@ -67,15 +61,11 @@ namespace QuestSaber::Remote {
        public:
         static RemoteService& Get();
 
-        /// Starts the worker. `gameVersion` like "1.40.8_7379", `appVersion` the mod version.
         void Start(std::string gameVersion, std::string selfId, std::string appVersion, Settings settings, Callbacks callbacks);
-        /// Stops the worker and waits for it (a running download is cancelled).
         void Stop();
 
-        // ---- From the main thread (cheap, never block) ----
         void SetGameState(GameState state);
         void SetFocused(bool focused);
-        /// Level paused (pause menu): no polling until resumed.
         void SetPaused(bool paused);
         void SetSettings(Settings settings);
         void SetRemoteScreenOpen(bool open);
@@ -86,13 +76,12 @@ namespace QuestSaber::Remote {
 
         Snapshot GetSnapshot() const;
 
-        struct Impl;  // implementation detail (RemoteService.cpp)
+        struct Impl;
 
        private:
         RemoteService() = default;
         Impl* impl = nullptr;
     };
 
-    /// "Online", "Offline", ... for the UI.
     char const* ConnectionName(Connection c);
 }

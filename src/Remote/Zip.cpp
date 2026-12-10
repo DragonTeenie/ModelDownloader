@@ -128,7 +128,7 @@ namespace QuestSaber::Remote::Zip {
             result.error = "The download is not a valid zip archive.";
             return result;
         }
-        // Validate everything first, so an unsafe archive writes nothing.
+        // check everything first, so an unsafe archive writes nothing
         struct Planned {
             size_t index;
             std::string relative;
@@ -148,7 +148,7 @@ namespace QuestSaber::Remote::Zip {
             std::string relative = *safe;
             if (!stripPrefix.empty()) {
                 if ((relative + "/") == stripPrefix)
-                    continue;  // the stripped folder itself
+                    continue;
                 if (!relative.starts_with(stripPrefix))
                     continue;
                 relative = relative.substr(stripPrefix.size());

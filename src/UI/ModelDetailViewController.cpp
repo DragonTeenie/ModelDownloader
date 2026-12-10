@@ -39,7 +39,7 @@ namespace {
         auto text = BSML::Lite::CreateText(parent, "", size);
         text->set_alignment(TMPro::TextAlignmentOptions::Center);
         text->set_enableWordWrapping(true);
-        // Overflow, not Ellipsis: Ellipsis hides a line that's slightly too tall
+        // not Ellipsis: that hides a line that's slightly too tall
         text->set_overflowMode(TMPro::TextOverflowModes::Overflow);
         SetPreferredSize(text, width, height);
         return text;
@@ -79,7 +79,6 @@ void ModelDetailViewController::DidActivate(bool firstActivation, bool addedToHi
     warningText->set_color({1.0f, 0.42f, 0.42f, 1.0f});
     warningText->set_text("Custom Models is required to use these models.");
 
-    // keep it under ~75 units so it always fits the panel
     previewImage = BSML::Lite::CreateImage(parent, BSML::Utilities::ImageResources::GetBlankSprite(), {0, 0}, {26, 26});
     previewImage->set_preserveAspect(true);
     SetPreferredSize(previewImage, 26, 26);
@@ -115,7 +114,6 @@ void ModelDetailViewController::DidActivate(bool firstActivation, bool addedToHi
         Browser::Get().StartInstall(*self->model, self->type, false);
     });
     SetPreferredSize(installButton, 46, 8);
-    // the two secondary actions side by side
     auto secondary = BSML::Lite::CreateHorizontalLayoutGroup(parent);
     secondary->set_spacing(2);
     secondary->set_childAlignment(TextAnchor::MiddleCenter);
@@ -167,7 +165,7 @@ void ModelDetailViewController::ShowModel(ModelType newType, Model const& newMod
     model = newModel;
     type = newType;
     if (!content)
-        return;  // not activated yet; DidActivate shows it
+        return;
     if (!sameModel)
         statusOverride.clear();
     content->SetActive(true);
@@ -182,7 +180,6 @@ void ModelDetailViewController::ShowModel(ModelType newType, Model const& newMod
 
     if (sameModel)
         return;
-    // big preview: w400 thumbnail, else the original
     int generation = ++imageGeneration;
     previewImage->set_sprite(BSML::Utilities::ImageResources::GetBlankSprite());
     std::vector<std::string> urls = {ThumbnailUrl(newModel, 400)};
@@ -244,7 +241,6 @@ void ModelDetailViewController::RefreshState() {
     BSML::Lite::SetButtonText(altButton, label(alt, altInstalled, "Alternative", "Reinstall alt."));
     altButton->set_interactable(!(alt && alt->running));
 
-    // status: download progress, last result, or installed
     std::string status;
     InstallState const* latest = (alt && alt->running) ? alt : (main && main->running) ? main : nullptr;
     if (latest)
@@ -260,5 +256,5 @@ void ModelDetailViewController::RefreshState() {
             status = "<color=#7CFF7C>Installed.</color> Open the Custom Models tab to select it.";
     }
     statusText->set_text(status);
-    statusText->get_gameObject()->SetActive(!status.empty());  // no empty row
+    statusText->get_gameObject()->SetActive(!status.empty());
 }

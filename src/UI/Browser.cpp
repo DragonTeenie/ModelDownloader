@@ -26,7 +26,6 @@ namespace ModelDownloader::UI {
             BSML::MainThreadScheduler::Schedule(std::move(fn));
         }
 
-        /// Creates a sprite from decoded/encoded image data. Main thread only.
         UnityEngine::Sprite* MakeSprite(Services::ImageData const& image, bool& ownsTexture) {
             ownsTexture = false;
             if (image.decoded) {
@@ -36,7 +35,6 @@ namespace ModelDownloader::UI {
                 std::memcpy(pixels.begin(), d.rgba.data(), d.rgba.size());
                 texture->LoadRawTextureData(pixels);
                 texture->set_wrapMode(UnityEngine::TextureWrapMode::Clamp);
-                // upload to the GPU and drop the CPU copy
                 texture->Apply(false, true);
                 ownsTexture = true;
                 return UnityEngine::Sprite::Create(texture, UnityEngine::Rect(0, 0, d.width, d.height), UnityEngine::Vector2(0.5f, 0.5f), 100.0f);
@@ -52,7 +50,6 @@ namespace ModelDownloader::UI {
     }
 
     Browser& Browser::Get() {
-        // leaked on purpose, lives as long as the game
         static auto* instance = new Browser();
         return *instance;
     }
@@ -178,7 +175,6 @@ namespace ModelDownloader::UI {
             auto lastReported = std::make_shared<int>(-1);
             auto result = Services::Install(model, type, alt, [key, lastReported](float progress) {
                 int rounded = static_cast<int>(progress);
-                // throttle main-thread hops to whole-percent steps
                 if (rounded == *lastReported)
                     return;
                 *lastReported = rounded;
@@ -203,8 +199,7 @@ namespace ModelDownloader::UI {
                         state.message = "Installed. Custom Models is required to use it.";
                     auto& typeData = self.data[static_cast<int>(type)];
                     typeData.installed.insert(result.fileName);
-                    // the server counted it, but the list is cached for a while,
-                    // so bump the count locally
+                    // the server counted it, but its list is cached, so bump the count here too
                     if (!alt) {
                         for (auto& m : typeData.models) {
                             if (m.id == id) {
@@ -272,7 +267,7 @@ namespace ModelDownloader::UI {
         auto& waiting = pendingSprites[key];
         waiting.push_back(std::move(done));
         if (waiting.size() > 1)
-            return;  // already loading
+            return;
         Services::LoadImageWithFallback(std::move(urls), [key](std::shared_ptr<Services::ImageData const> image) {
             OnMain([key, image] {
                 auto& self = Browser::Get();

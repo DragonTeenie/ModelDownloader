@@ -37,7 +37,7 @@ namespace ModelDownloader {
         size_t stride = static_cast<size_t>(image.width) * 4;
         image.rgba.resize(stride * image.height);
 
-        // Negative stride flips the image: Unity textures start at the bottom row.
+        // negative stride flips the image: Unity textures start at the bottom row
         WebPDecoderConfig config;
         if (!WebPInitDecoderConfig(&config))
             return std::nullopt;

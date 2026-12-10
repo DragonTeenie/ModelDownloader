@@ -1,9 +1,6 @@
 #pragma once
 
-// Main-thread state shared by the list and detail views: loaded lists,
-// installed files, running installs and the sprite cache. Every public
-// method must be called on the Unity main thread; background work reports
-// back through BSML::MainThreadScheduler.
+// State shared by the list and detail views. Main thread only.
 
 #include "Core/Model.hpp"
 #include "Services/Services.hpp"
@@ -43,9 +40,7 @@ namespace ModelDownloader::UI {
         static Browser& Get();
 
         TypeData const& Data(ModelType type) const { return data[static_cast<int>(type)]; }
-        /// Loads the list (from network/ETag cache) if not loaded or `force`.
         void LoadList(ModelType type, bool force);
-        /// Re-scans the model folder in the background.
         void RefreshInstalled(ModelType type);
 
         std::string CreatorName(Model const& model) const;
@@ -56,20 +51,16 @@ namespace ModelDownloader::UI {
         InstallState const* GetInstallState(std::string const& key) const;
         void StartInstall(Model const& model, ModelType type, bool alt);
 
-        /// Calls `done` on the main thread with a cached or newly loaded sprite
-        /// (nullptr if no url could be decoded). `pinGroup` keeps the sprite
-        /// from being evicted while it is shown (see Pin).
+        // `pinGroup` keeps the sprite cached while a view shows it.
         void GetSprite(std::vector<std::string> urls, std::function<void(UnityEngine::Sprite*)> done);
-        /// Marks the urls a view currently shows; other sprites may be evicted.
         void Pin(int group, std::vector<std::string> urls);
 
         static bool IsCustomModelsLoaded();
 
-        // listeners (set by the views, cleared on destroy)
-        std::function<void(ModelType)> onListChanged;      // list or installed state changed
+        std::function<void(ModelType)> onListChanged;
         std::function<void()> onCreatorsResolved;
-        std::function<void(std::string const&)> onInstallChanged;      // install key (detail view)
-        std::function<void(std::string const&)> onInstallChangedList;  // install key (list view)
+        std::function<void(std::string const&)> onInstallChanged;
+        std::function<void(std::string const&)> onInstallChangedList;
         void NotifyInstall(std::string const& key);
 
        private:

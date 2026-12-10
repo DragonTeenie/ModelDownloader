@@ -47,7 +47,7 @@ DECLARE_CLASS_CODEGEN(ModelDownloader, ModelListViewController, HMUI::ViewContro
     std::string query;
     int page = 0;
     std::vector<size_t> filtered;     // indices into Browser data models
-    std::vector<size_t> pageEntries;  // indices shown on the current page
+    std::vector<size_t> pageEntries;
     std::string selectedId;
     int pageGeneration = 0;
     bool layoutLogged = false;

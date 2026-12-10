@@ -1,6 +1,4 @@
-// Network integration test for the service layer against the live QuestSaber API.
-// Only touches endpoints without a download counter (lists, thumbnails, creators,
-// alternative downloads, and a 404 for a non-existent id).
+// Tests against the live QuestSaber API. Only uses endpoints without a download counter.
 // Run: sh tests/run.sh --online
 
 #include "Remote/RemoteService.hpp"
@@ -49,7 +47,7 @@ int main() {
     auto notes = Services::FetchList(ModelType::Note);
     CHECK(notes.ok);
     auto walls = Services::FetchList(ModelType::Wall);
-    CHECK(walls.ok);  // currently empty
+    CHECK(walls.ok);
     std::printf("     %zu notes, %zu walls\n", notes.models.size(), walls.models.size());
 
     // alternative version: no download counter
@@ -77,7 +75,6 @@ int main() {
     CHECK(!missing.ok && missing.message == "This model is no longer available.");
     CHECK(!fs::exists(fs::path(Services::ModelFolder(ModelType::Saber)) / (MainFileName(gone, ModelType::Saber) + ".part")));
 
-    // creators
     std::promise<void> resolved;
     auto creatorId = sabers.models.front().creatorId;
     Services::ResolveCreators({creatorId}, [&] { resolved.set_value(); });
@@ -87,13 +84,12 @@ int main() {
     CHECK(creator.has_value() && !creator->name.empty());
     if (creator) std::printf("     creator %s = %s\n", creatorId.c_str(), creator->name.c_str());
 
-    // thumbnails (WebP) decode
     std::promise<std::shared_ptr<Services::ImageData const>> image;
     Services::LoadImage(ThumbnailUrl(sabers.models.front(), 200), [&](auto data) { image.set_value(data); });
     auto data = image.get_future().get();
     CHECK(data && data->decoded && data->decoded->width == 200);
 
-    // remote task runner against the live API (models; BeatSaver is not reachable from CI)
+    // task runner against the live API (BeatSaver isn't reachable from CI)
     {
         namespace R = QuestSaber::Remote;
         auto previousRoot = Services::CustomModelsRoot();
@@ -135,7 +131,7 @@ int main() {
         Services::SetCustomModelsRoot(previousRoot);
     }
 
-    // remote service: pairing code request/close, and an unknown device falls back to "not linked"
+    // pairing code request/close, and an unknown device falls back to "not linked"
     {
         namespace R = QuestSaber::Remote;
         auto root = tmp / "svc";

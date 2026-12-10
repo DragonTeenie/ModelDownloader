@@ -89,8 +89,6 @@ namespace ModelDownloader::Services {
         return cacheDir;
     }
 
-    // ---- Lists ----------------------------------------------------------------
-
     ListResult FetchList(ModelType type) {
         ListResult result;
         auto key = std::string(GetTypeInfo(type).cacheKey);
@@ -169,8 +167,6 @@ namespace ModelDownloader::Services {
         return result;
     }
 
-    // ---- Installed files ---------------------------------------------------------
-
     std::set<std::string> ScanInstalled(ModelType type) {
         std::set<std::string> names;
         std::error_code ec;
@@ -185,14 +181,11 @@ namespace ModelDownloader::Services {
         return names;
     }
 
-    // ---- Install ----------------------------------------------------------------
-
     std::optional<std::string> TargetPath(ModelType type, std::string const& fileName) {
         if (fileName.empty() || fileName != SanitizeFileName(fileName, GetTypeInfo(type).extension))
             return std::nullopt;
         fs::path folder = fs::path(ModelFolder(type)).lexically_normal();
         fs::path target = (folder / fileName).lexically_normal();
-        // the parent of the target must be exactly the model folder
         auto parent = target.parent_path();
         auto folderNoSlash = folder;
         if (!folderNoSlash.has_filename())
@@ -289,7 +282,6 @@ namespace ModelDownloader::Services {
             result.message = ModelFileError(download);
             return result;
         }
-        // .whacker / .cyoob / .box files are zip containers
         auto entries = Remote::Zip::List(partPath);
         if (!entries || entries->empty()) {
             result.message = "The downloaded file is not a valid model.";
@@ -306,7 +298,7 @@ namespace ModelDownloader::Services {
             return result;
         }
 
-        // Pick the target: same content = already installed; otherwise "name (2).ext".
+        // same content counts as installed, otherwise save as "name (2).ext"
         std::string target;
         for (int n = 1; n <= 50; n++) {
             auto candidateName = n == 1 ? name : SanitizeFileName(Remote::NumberedName(name, n), ext);
@@ -356,7 +348,7 @@ namespace ModelDownloader::Services {
         request.type = type;
         request.url = url;
         request.fileName = result.fileName;
-        request.replaceExisting = true;  // reinstalling from the browser updates the file
+        request.replaceExisting = true;
         request.tmpKey = std::string("game-") + std::string(GetTypeInfo(type).counterType) + "-" + model.id + (alt ? "-alt" : "");
         request.progress = progress;
         auto file = InstallModelFile(request);
@@ -366,8 +358,6 @@ namespace ModelDownloader::Services {
             result.fileName = file.fileName;
         return result;
     }
-
-    // ---- Creators ----------------------------------------------------------------
 
     namespace {
         enum class CreatorState { Pending, Resolved, Failed };
@@ -405,7 +395,6 @@ namespace ModelDownloader::Services {
                         entry.info = std::move(*info);
                         any = true;
                     } else {
-                        // fall back to "Unknown creator" for this session
                         entry.state = CreatorState::Failed;
                     }
                 }
@@ -434,7 +423,7 @@ namespace ModelDownloader::Services {
                 // Discord ids are numeric; anything else is not worth a request
                 if (!std::all_of(id.begin(), id.end(), [](char c) { return c >= '0' && c <= '9'; }))
                     continue;
-                creators[id];  // Pending
+                creators[id];
                 todo.push_back(std::move(id));
             }
             if (todo.empty())
@@ -449,20 +438,17 @@ namespace ModelDownloader::Services {
             WebUtils::RunAsync(CreatorWorker);
     }
 
-    // ---- Images ----------------------------------------------------------------
-
     namespace {
         constexpr int ImageWorkers = 4;
         constexpr size_t MaxQueuedImages = 64;
-        constexpr size_t MaxCachedImages = 48;  // decoded data, the UI keeps its own sprite cache
+        constexpr size_t MaxCachedImages = 48;
 
         struct ImageJob {
             std::string url;
             std::function<void(std::shared_ptr<ImageData const>)> done;
         };
 
-        // Leaked on purpose: the workers wait on the condition variable forever,
-        // and destroying it at exit would hang.
+        // leaked on purpose: destroying the condition variable at exit would hang the workers
         struct ImagePool {
             std::mutex mutex;
             std::condition_variable cv;
@@ -496,7 +482,6 @@ namespace ModelDownloader::Services {
             } else if (IsPngOrJpeg(bytes)) {
                 data->encoded.assign(bytes.begin(), bytes.end());
             } else {
-                // GIF and anything else: no decoder, the UI shows a placeholder
                 return nullptr;
             }
             return data;
@@ -553,7 +538,6 @@ namespace ModelDownloader::Services {
                 for (int i = 0; i < ImageWorkers; i++)
                     std::thread(ImageWorker).detach();
             }
-            // newest first: what's on screen now matters most
             pool.queue.push_front({std::move(url), std::move(done)});
             while (pool.queue.size() > MaxQueuedImages) {
                 dropped.push_back(std::move(pool.queue.back()));

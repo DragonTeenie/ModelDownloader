@@ -1,6 +1,5 @@
 #!/bin/sh
-# Builds and runs the host-side core tests (parsing, paths, filtering, WebP).
-# Needs a desktop C/C++ compiler and `qpm restore` (for the rapidjson headers).
+# Builds and runs the host tests. Needs a desktop C++ compiler and `qpm restore`.
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="${TMPDIR:-/tmp}/modeldownloader-tests"
@@ -34,8 +33,7 @@ ${CXX:-c++} -std=c++20 -O1 -g -Wall -Wextra -fsanitize=address,undefined \
 "$OUT/remote_test"
 
 if [ "$1" = "--online" ]; then
-    # Integration test against the live API, linked against the system libcurl
-    # (headers from the qpm libcurl package).
+    # Integration test, linked against the system libcurl
     LIBCURL=$(ls /usr/lib/*/libcurl*.so.4 /usr/lib/libcurl*.so.4 2>/dev/null | head -n 1)
     [ -n "$LIBCURL" ] || { echo "no system libcurl found"; exit 1; }
     ${CXX:-c++} -std=c++20 -O1 -g -Wall -DVERSION='"test"' \

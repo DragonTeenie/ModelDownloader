@@ -1,12 +1,7 @@
 #pragma once
 
-// HTTPS client for the remote and for all model/song/mod downloads.
-//  * https only; every host, including each redirect hop, must pass the allowlist
-//  * certificates are verified against the headset's system CA store
-//  * JSON calls: connect timeout 10 s, total 30 s, gzip, keep-alive per Client
-//  * downloads: no total timeout, but abort when stalled for 30 s, on a size
-//    cap, on cancel or on a deadline
-// Blocking: call from background threads only.
+// HTTPS client for all remote downloads. Every redirect hop is checked against the host allowlist.
+// Blocking: background threads only.
 
 #include <cstdint>
 #include <functional>
@@ -19,7 +14,6 @@ namespace QuestSaber::Remote::Http {
 
     constexpr std::string_view ApiBase = "https://questsaber.com/assets/php/api/";
 
-    /// "ModelDownloader/<version> (Quest; BS 1.40.8)"
     std::string const& UserAgent();
 
     struct Response {
@@ -31,11 +25,9 @@ namespace QuestSaber::Remote::Http {
         bool hostRefused = false;
 
         bool Ok() const { return curlCode == 0 && !hostRefused && status >= 200 && status < 300; }
-        /// Worth retrying: no connection, timeout, 5xx, 429.
         bool Retryable() const;
     };
 
-    /// One connection-reusing client. Not thread safe: one per thread.
     class Client {
        public:
         Client();
@@ -54,7 +46,7 @@ namespace QuestSaber::Remote::Http {
 
     struct DownloadOptions {
         uint64_t maxBytes = 50ull * 1024 * 1024;
-        std::function<void(float)> progress;  // 0..100
+        std::function<void(float)> progress;
         std::function<bool()> cancelled;      // polled during the transfer
         int64_t deadline = 0;                 // steady-clock seconds (SteadyNow()), 0 = none
     };
@@ -69,17 +61,13 @@ namespace QuestSaber::Remote::Http {
         bool timedOut = false;
         bool writeFailed = false;
         uint64_t bytes = 0;
-        std::string fileName;  // from Content-Disposition, unsanitised
+        std::string fileName;
         std::string error;     // user facing when !ok
     };
 
-    /// Downloads `url` into `path` (truncated first). The file is complete
-    /// when ok; on failure the caller removes it.
     DownloadResult Download(std::string const& url, std::string const& path, DownloadOptions const& options = {});
 
-    /// Seconds on a monotonic clock.
     int64_t SteadyNow();
 
-    /// Whether certificates are being verified (false when no CA store was found).
     bool VerifyingCertificates();
 }

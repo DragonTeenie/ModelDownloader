@@ -52,11 +52,10 @@ namespace QuestSaber::Remote {
     }
 
     struct RemoteService::Impl {
-        // ---- set once ----
         std::string gameVersion, selfId, appVersion;
         Callbacks callbacks;
 
-        // ---- shared, guarded by m ----
+        // guarded by m
         mutable std::mutex m;
         std::condition_variable cv;
         bool wake = false;
@@ -76,7 +75,6 @@ namespace QuestSaber::Remote {
         std::atomic<bool> stop{false};
         std::atomic<int> gameAtomic{static_cast<int>(GameState::Loading)};
 
-        // ---- worker only ----
         RemoteState state;
         std::unique_ptr<Http::Client> client;
         std::unique_ptr<TaskRunner> runner;
@@ -88,29 +86,24 @@ namespace QuestSaber::Remote {
         std::string lastError;
         Connection connection = Connection::NotLinked;
         int64_t lastContact = 0;
-        // pairing
         std::string code;
         int64_t codeExpiresAt = 0;
         int64_t nextPairingPoll = 0;
         bool pairingWhileLinked = false;
         bool pairingRequesting = false;
         std::string pairingError;
-        // running task
         std::string currentTask;
         int64_t currentTaskId = 0;
-        // notices collected for the menu
         int installed = 0, otherDone = 0, failed = 0;
         bool songsDirty = false;
         bool restartNotice = false;
         int modChanges = 0;
         bool notLinkedNotice = false;
         bool notLinkedShown = false;
-        // mod sync
         bool modSyncNeeded = true;
         int64_t lastModSyncCheck = 0;
         std::set<std::string> loggedEndpoints;
 
-        // ---- worker ----
         void Run();
         void Step();
         int64_t NextWake() const;
@@ -191,7 +184,7 @@ namespace QuestSaber::Remote {
     void RemoteService::SetGameState(GameState state) {
         Signal(impl, [&] {
             if (impl->game == GameState::Level && state != GameState::Level)
-                impl->pollNowRequested = true;  // run what was deferred during the level
+                impl->pollNowRequested = true;
             if (state != GameState::Level)
                 impl->paused = false;
             impl->game = state;
@@ -201,7 +194,7 @@ namespace QuestSaber::Remote {
     void RemoteService::SetFocused(bool focused) {
         Signal(impl, [&] {
             if (focused && !impl->focused)
-                impl->pollNowRequested = true;  // poll once on return
+                impl->pollNowRequested = true;
             impl->focused = focused;
         });
     }
@@ -245,8 +238,6 @@ namespace QuestSaber::Remote {
         std::lock_guard lock(impl->m);
         return impl->snap;
     }
-
-    // ---- Worker -------------------------------------------------------------------------
 
     void RemoteService::Impl::Run() {
         // Downloads and unzipping must never compete with the game's render threads.
@@ -293,7 +284,7 @@ namespace QuestSaber::Remote {
                 Schedule();
             }
         }
-        // best effort: don't leave a pairing code open after the game closes
+        // don't leave a pairing code open after the game closes
         if (!code.empty())
             ClosePairing();
     }
@@ -305,7 +296,7 @@ namespace QuestSaber::Remote {
         int64_t next = Never;
         if (!code.empty())
             next = std::min(next, nextPairingPoll);
-        // tasks wait for the menu at startup: nothing runs during the loading screens
+        // nothing runs during the startup loading screens
         if (state.linked && !state.unknownDevice && game != GameState::Loading)
             next = std::min(next, nextPoll);
         return next;
@@ -322,7 +313,6 @@ namespace QuestSaber::Remote {
             return;
         std::string text = body.substr(0, 400);
         if (!code.empty()) {
-            // never log a pairing code (only its last two characters)
             for (size_t pos; (pos = text.find(code)) != std::string::npos;)
                 text.replace(pos, code.size(), MaskCode(code));
         }
@@ -396,8 +386,6 @@ namespace QuestSaber::Remote {
         nextPoll = now + interval;
     }
 
-    // ---- Pairing ------------------------------------------------------------------------
-
     void RemoteService::Impl::RegisterPairing() {
         if (!code.empty())
             ClosePairing();
@@ -434,7 +422,7 @@ namespace QuestSaber::Remote {
         auto response = client->Get(Url("pairing_status.php?device_uid=") + state.deviceUid);
         LogRawOnce("pairing_status", response.body);
         if (!response.Ok())
-            return;  // keep trying until the code expires
+            return;
         auto status = ParsePairingStatus(response.body);
         if (!status)
             return;
@@ -492,7 +480,6 @@ namespace QuestSaber::Remote {
         ClosePairing();
         RemoteState fresh;
         fresh.deviceUid = NewDeviceUid();
-        // keep the model index and the list of mods we installed
         fresh.modelIndex = std::move(state.modelIndex);
         fresh.mods = std::move(state.mods);
         state = std::move(fresh);
@@ -506,8 +493,6 @@ namespace QuestSaber::Remote {
         connection = Connection::NotLinked;
         LOG_INFO("Remote reset: new device id");
     }
-
-    // ---- Tasks ---------------------------------------------------------------------------
 
     void RemoteService::Impl::HandleUnknownDevice() {
         LOG_INFO("Server does not know this headset: not linked");
@@ -535,13 +520,13 @@ namespace QuestSaber::Remote {
             return false;
         }
         if (response.status >= 400 && response.status < 500 && response.status != 408 && response.status != 429) {
-            // 403: not (or no longer) our task. Final: retrying cannot help.
+            // 403: not our task (anymore), retrying won't help
             LOG_ERROR("Completion of task {} refused (HTTP {}): {}", id, response.status, ServerError(response.body));
             state.RemoveFromOutbox(id);
             Save();
             return true;
         }
-        return false;  // network trouble: stays in the outbox
+        return false;
     }
 
     void RemoteService::Impl::FlushOutbox() {
@@ -584,8 +569,7 @@ namespace QuestSaber::Remote {
                 Schedule();
                 return;
             }
-            // tasks_pending hands each task out once (it marks them as processing),
-            // so keep them locally until they're done
+            // tasks_pending hands out each task only once, so keep them until they're done
             std::vector<InboxTask> fetched;
             for (auto const& task : *tasks)
                 fetched.push_back({task.id, task.command, task.payload, task.priority});
@@ -605,7 +589,7 @@ namespace QuestSaber::Remote {
                 break;
             Task task{entry.id, entry.command, entry.payload, entry.priority, {}};
             if (auto done = state.FindDone(task.id)) {
-                // ran before (e.g. the report got lost): report again, never run twice
+                // ran before but the report got lost: report again, don't run again
                 Report(done->id, done->ok, done->error);
                 continue;
             }
@@ -620,7 +604,7 @@ namespace QuestSaber::Remote {
             }
             auto const& command = std::get<Command>(parsed);
             if (Game() == GameState::Level && command.kind != CommandKind::InstallModel)
-                continue;  // stays in the inbox until the menu
+                continue;
             Execute(task, command);
             ranAny = true;
             Publish();
@@ -649,7 +633,6 @@ namespace QuestSaber::Remote {
         auto cancelled = [&]() -> bool {
             if (stop)
                 return true;
-            // large work is paused while playing; small model downloads may continue
             if (!small && Game() == GameState::Level) {
                 levelCancelled = true;
                 return true;
@@ -670,7 +653,7 @@ namespace QuestSaber::Remote {
         currentTask.clear();
         currentTaskId = 0;
         if (result.deferred || levelCancelled || (stop && !result.ok))
-            return;  // unfinished: stays in the inbox and runs later
+            return;
         if (!result.ok && Http::SteadyNow() >= deadline)
             result.error = "The task took longer than 10 minutes and was stopped.";
         LOG_INFO("Task {} {}", task.id, result.ok ? "done" : "failed");
@@ -694,8 +677,6 @@ namespace QuestSaber::Remote {
             songsDirty = true;
         Report(task.id, result.ok, result.error);
     }
-
-    // ---- mod_sync ---------------------------------------------------------------------------
 
     void RemoteService::Impl::ModSync(bool force) {
         lastModSyncCheck = Http::SteadyNow();
@@ -743,10 +724,7 @@ namespace QuestSaber::Remote {
         }
     }
 
-    // ---- Notices -----------------------------------------------------------------------------
-
     void RemoteService::Impl::MenuNotices() {
-        // menu only, nothing pops up during a level
         if (songsDirty) {
             songsDirty = false;
             if (callbacks.refreshSongs)

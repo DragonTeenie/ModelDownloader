@@ -110,7 +110,7 @@ namespace QuestSaber::Remote {
         if (text.empty())
             return fail("No path was given.");
         std::string root = NoSlash(Paths::GameRoot());
-        // Some senders use /storage/emulated/0 for /sdcard.
+        // some senders use /storage/emulated/0 for /sdcard
         constexpr std::string_view emulated = "/storage/emulated/0/";
         if (text.starts_with(emulated))
             text = "/sdcard/" + text.substr(emulated.size());
@@ -122,7 +122,6 @@ namespace QuestSaber::Remote {
         if (!IsInside(*normalized, root) || *normalized == root)
             return fail("Only files inside the Beat Saber mod data folder can be deleted.");
 
-        // Folders that must never be removed as a whole, plus the remote's own state.
         std::array<std::string, 14> protectedPaths = {
             root + "/Mods",
             root + "/Configs",
@@ -150,8 +149,7 @@ namespace QuestSaber::Remote {
         if (IsInside(*normalized, NoSlash(Paths::QuestSaberDir())))
             return fail("This folder is protected and cannot be deleted.");
 
-        // The parent has to really be inside the root (no symlinked folder).
-        // The target itself may be a symlink: unlink only removes the link.
+        // the parent must really be inside the root (no symlinked folder)
         auto realRoot = RealPath(root);
         auto realParent = RealPath(ParentOf(*normalized));
         if (realRoot && realParent && !IsInside(*realParent, *realRoot))
@@ -163,7 +161,6 @@ namespace QuestSaber::Remote {
         if (text.size() <= maxBytes)
             return std::string(text);
         size_t cut = maxBytes;
-        // step back over continuation bytes so a character is never split
         while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0) == 0x80)
             cut--;
         return std::string(text.substr(0, cut));
@@ -189,7 +186,6 @@ namespace QuestSaber::Remote {
         };
         trim(name);
         if (name.size() > maxLength) {
-            // keep the extension when cutting
             auto dot = name.rfind('.');
             std::string ext = (dot != std::string::npos && name.size() - dot <= 10) ? name.substr(dot) : "";
             name = Utf8Truncate(name, maxLength - ext.size()) + ext;
@@ -252,7 +248,7 @@ namespace QuestSaber::Remote {
             if (host == h)
                 return true;
         }
-        constexpr std::string_view beatsaver = ".beatsaver.com";  // includes cdn.beatsaver.com
+        constexpr std::string_view beatsaver = ".beatsaver.com";
         return host.size() > beatsaver.size() && host.ends_with(beatsaver);
     }
 

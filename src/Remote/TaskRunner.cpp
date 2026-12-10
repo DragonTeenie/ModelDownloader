@@ -44,7 +44,6 @@ namespace QuestSaber::Remote {
             return s;
         }
 
-        /// A SongCore folder for this BeatSaver key that holds an Info.dat.
         std::optional<std::string> FindSongFolder(std::string const& key) {
             std::error_code ec;
             fs::directory_iterator it(Paths::SongsDir(), ec);
@@ -82,7 +81,6 @@ namespace QuestSaber::Remote {
             std::error_code e;
             fs::remove_all(entry.path(), e);
         }
-        // half-extracted qmod packages from an interrupted install
         fs::directory_iterator packages(Paths::PackagesDir(gameVersion), ec);
         if (ec)
             return;
@@ -126,8 +124,6 @@ namespace QuestSaber::Remote {
         }
         return Fail("Unsupported command.");
     }
-
-    // ---- Models -----------------------------------------------------------------
 
     TaskResult TaskRunner::InstallModel(Command const& c, RemoteState& state) {
         auto type = ToModelType(c.model);
@@ -208,7 +204,6 @@ namespace QuestSaber::Remote {
             return Ok("Already deleted.");
         TaskResult result = Ok();
         if (fs::is_directory(status)) {
-            // whole folders only for songs, models and playlists (e.g. a song folder)
             bool allowed = false;
             for (auto dir : {Paths::SongsDir(), Paths::CustomModelsDir(), Paths::PlaylistsDir()}) {
                 dir.pop_back();
@@ -229,8 +224,6 @@ namespace QuestSaber::Remote {
         std::erase_if(state.modelIndex, [&](auto const& entry) { return IsInside(entry.second, *path); });
         return result;
     }
-
-    // ---- Songs ------------------------------------------------------------------
 
     TaskResult TaskRunner::InstallSong(std::string const& songKey) {
         if (env.songCoreLoaded && !env.songCoreLoaded())
@@ -271,7 +264,6 @@ namespace QuestSaber::Remote {
         auto entries = Zip::List(zipPath);
         if (!entries)
             return Fail("The song download is not a valid zip archive.");
-        // Info.dat at the root, or inside one top folder
         bool infoAtRoot = std::any_of(entries->begin(), entries->end(), [](Zip::Entry const& e) { return LowerAscii(e.name) == "info.dat"; });
         std::string strip = infoAtRoot ? "" : Zip::CommonTopFolder(*entries);
         fs::create_directories(staging, ec);
@@ -293,8 +285,6 @@ namespace QuestSaber::Remote {
         r.songsChanged = true;
         return r;
     }
-
-    // ---- Playlists ----------------------------------------------------------------
 
     TaskResult TaskRunner::InstallPlaylist(Command const& c) {
         if (env.playlistsSupported && !env.playlistsSupported())
@@ -340,7 +330,7 @@ namespace QuestSaber::Remote {
             }
             auto existing = ReadWholeFile(candidate, MaxPlaylistBytes);
             if (existing && *existing == *content) {
-                target = candidate;  // identical: nothing to write
+                target = candidate;
                 break;
             }
         }
@@ -379,8 +369,6 @@ namespace QuestSaber::Remote {
         }
         return r;
     }
-
-    // ---- Mods -------------------------------------------------------------------------
 
     TaskResult TaskRunner::InstallQmod(Command const& c, RemoteState& state) {
         if (env.allowRemoteMods && !env.allowRemoteMods())

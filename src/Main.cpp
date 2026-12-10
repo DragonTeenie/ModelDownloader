@@ -16,7 +16,6 @@ modloader::ModInfo modInfo{MOD_ID, VERSION, VERSION_LONG};
 MODELDOWNLOADER_EXPORT_FUNC void setup(CModInfo* info) {
     *info = modInfo.to_c();
     getModConfig().Init(modInfo);
-    // the mod's own data folder holds the list cache (ETag + JSON)
     ModelDownloader::Services::SetCacheDir(getDataDir(modInfo) + "cache");
     LOG_INFO("Model Downloader {} set up", VERSION);
 }

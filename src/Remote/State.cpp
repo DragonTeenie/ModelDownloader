@@ -298,7 +298,6 @@ namespace QuestSaber::Remote {
             ::unlink(tmp.c_str());
             return false;
         }
-        // make the rename itself durable
         int dir = ::open(target.parent_path().c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
         if (dir >= 0) {
             ::fsync(dir);
@@ -327,7 +326,7 @@ namespace QuestSaber::Remote {
             if (auto state = RemoteState::Parse(*content))
                 return *state;
             LOG_ERROR("Remote state file is corrupt, keeping a copy as .bad");
-            // keep the device uid if it can still be read: it identifies this headset
+            // keep the device uid if it can still be read
             constexpr std::string_view key = "\"device_uid\":\"";
             if (auto pos = content->find(key); pos != std::string::npos) {
                 auto candidate = content->substr(pos + key.size(), 32);

@@ -29,7 +29,6 @@ namespace QuestSaber::Remote {
             return it == obj.MemberEnd() ? nullptr : &it->value;
         }
 
-        // String value of the first present key; numbers are converted.
         std::string GetString(Value const& obj, std::initializer_list<char const*> keys) {
             for (auto key : keys) {
                 auto v = Member(obj, key);
@@ -85,7 +84,6 @@ namespace QuestSaber::Remote {
             return std::nullopt;
         }
 
-        // Unwraps {"data": {...}} / {"result": {...}} envelopes.
         Value const& Unwrap(Value const& root) {
             for (auto key : {"data", "result"}) {
                 if (auto v = Member(root, key); v && v->IsObject())
@@ -134,7 +132,6 @@ namespace QuestSaber::Remote {
             if (std::sscanf(str.c_str() + pos + 1, "%2d:%2d:%2d%n", &h, &mi, &s, &used) != 3)
                 return std::nullopt;
             pos += 1 + used;
-            // fractional seconds
             if (pos < str.size() && str[pos] == '.') {
                 pos++;
                 while (pos < str.size() && std::isdigit(static_cast<unsigned char>(str[pos])))
@@ -167,7 +164,6 @@ namespace QuestSaber::Remote {
         result.code = GetString(obj, {"code", "pairing_code", "pairingCode"});
         if (result.code.empty())
             result.code = GetString(doc, {"code", "pairing_code", "pairingCode"});
-        // codes are short and alphanumeric, don't show anything else
         if (result.code.empty() || result.code.size() > 16 ||
             !std::all_of(result.code.begin(), result.code.end(), [](unsigned char c) { return std::isalnum(c) || c == '-'; }))
             return std::nullopt;
@@ -231,7 +227,7 @@ namespace QuestSaber::Remote {
                 }
             }
             if (!list) {
-                // {"success":true} / {"tasks":null} / {"message":"No pending tasks"} = nothing to do
+                // {"success":true}, {"tasks":null} etc. mean no tasks
                 if (ServerError(body).empty() || GetBool(doc, {"success"}).value_or(false))
                     return std::vector<Task>{};
                 return std::nullopt;
@@ -260,7 +256,7 @@ namespace QuestSaber::Remote {
             task.createdAt = GetString(entry, {"created_at", "createdAt", "created"});
             tasks.push_back(std::move(task));
         }
-        // Same order as the server: lowest priority number first, then oldest.
+        // same order as the server: lowest priority number first, then oldest
         std::stable_sort(tasks.begin(), tasks.end(), [](Task const& a, Task const& b) {
             if (a.priority != b.priority)
                 return a.priority < b.priority;
@@ -299,7 +295,6 @@ namespace QuestSaber::Remote {
                 map.mapper = GetString(*uploader, {"name"});
         }
         if (auto versions = Member(doc, "versions"); versions && versions->IsArray() && !versions->Empty()) {
-            // versions[0] is the latest published version
             map.downloadUrl = GetString((*versions)[0], {"downloadURL", "downloadUrl"});
         }
         if (map.key.empty() || map.downloadUrl.empty())
@@ -413,8 +408,6 @@ namespace QuestSaber::Remote {
         return out;
     }
 
-    // ---- Commands -------------------------------------------------------------------
-
     std::string_view ModelKindName(ModelKind kind) {
         switch (kind) {
             case ModelKind::Saber: return "saber";
@@ -432,7 +425,6 @@ namespace QuestSaber::Remote {
         if (trimmed.empty())
             return result;
         if (trimmed.front() != '{') {
-            // A bare string payload: a URL or a display name.
             std::string text = CleanMessage(trimmed, 2000);
             if (text.starts_with("https://") || text.starts_with("http://"))
                 result.url = text;
@@ -483,7 +475,6 @@ namespace QuestSaber::Remote {
     }
 
     std::variant<Command, std::string> ParseCommand(std::string_view text, std::string_view payloadText) {
-        // tokenise: verb, object, rest (the rest keeps its spaces, for paths)
         std::string command = CleanMessage(text, 4096);
         auto nextToken = [&](size_t& pos) {
             while (pos < command.size() && command[pos] == ' ')

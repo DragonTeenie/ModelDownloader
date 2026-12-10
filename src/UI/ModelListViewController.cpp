@@ -68,14 +68,14 @@ namespace {
         }
     }
 
-    /// UnityW::ptr() throws on null; this returns nullptr.
+    // UnityW::ptr() throws on null
     template <class T>
     T* Raw(UnityW<T> w) {
         return w ? w.ptr() : nullptr;
     }
 
     constexpr float ContentWidth = 120;
-    constexpr float CellHeight = 11.0f;  // cover plus a small gap
+    constexpr float CellHeight = 11.0f;
     constexpr float CoverSize = 9.5f;
 
     std::string_view TypeNoun(ModelType type) {
@@ -96,8 +96,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
         sortOrder = SortOrderFromName(getModConfig().SortOrder.GetValue());
         query = getModConfig().SearchQuery.GetValue();
 
-        // One column: search, notice, list, paging. Fixed row heights so
-        // nothing overlaps.
         auto root = BSML::Lite::CreateVerticalLayoutGroup(get_transform());
         PlaceRect(root, {0, 0}, {1, 1}, {0.5f, 0.5f}, {0, 0}, {0, 0});
         root->set_padding(RectOffset::New_ctor(4, 4, 2, 2));
@@ -108,7 +106,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
         root->set_childControlWidth(true);
         root->set_childForceExpandWidth(false);
 
-        // ---- search (type and sort are in the left panel) ----
         auto searchBox = BSML::Lite::CreateHorizontalLayoutGroup(root->get_transform());
         searchBox->set_childControlWidth(true);
         searchBox->set_childForceExpandWidth(true);
@@ -127,7 +124,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
             element->set_preferredWidth(ContentWidth);
         }
 
-        // ---- notice (hidden when empty) ----
         noticeText = BSML::Lite::CreateText(root->get_transform(), "", TMPro::FontStyles::Normal, 3.0f);
         noticeText->set_alignment(TMPro::TextAlignmentOptions::Center);
         noticeText->set_enableWordWrapping(false);
@@ -135,7 +131,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
         SetPreferredSize(noticeText, ContentWidth, 5);
         noticeText->get_gameObject()->SetActive(false);
 
-        // ---- list (takes the remaining height) ----
         int childrenBefore = root->get_transform()->get_childCount();
         list = BSML::Lite::CreateScrollableList(root->get_transform(), {ContentWidth, 46}, [this](int idx) { OnCellSelected(idx); });
         Transform* listRoot = list->get_transform();
@@ -164,7 +159,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
                 group->set_childForceExpandHeight(true);
             }
         }
-        // taller cells with an Install button on the right
         tableSource = list->get_gameObject()->AddComponent<ModelTableSource*>();
         tableSource->inner = list;
         tableSource->rowHeight = CellHeight;
@@ -183,7 +177,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
             element->set_flexibleHeight(1);
         }
 
-        // ---- paging ----
         auto bottom = BSML::Lite::CreateHorizontalLayoutGroup(root->get_transform());
         bottom->set_spacing(2);
         bottom->set_childAlignment(TextAnchor::MiddleCenter);
@@ -208,7 +201,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
         });
         SetPreferredSize(nextButton, 12, 7);
 
-        // loading / empty / error text, centred over the list
         auto controls = Resources::FindObjectsOfTypeAll<GlobalNamespace::LoadingControl*>();
         if (controls.size() > 0) {
             auto copy = Object::Instantiate(controls[0]->get_gameObject(), listRoot);
@@ -219,7 +211,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
             loadingControl->set_enabled(true);
         }
 
-        // ---- browser callbacks ----
         UnityW<ModelListViewController> self(this);
         browser.onListChanged = [self](ModelType type) mutable {
             if (!self)
@@ -247,7 +238,6 @@ void ModelListViewController::DidActivate(bool firstActivation, bool addedToHier
         SelectType(currentType);
         return;
     }
-    // pick up files added or removed while we were away
     browser.RefreshInstalled(currentType);
     browser.LoadList(currentType, false);
     Refilter(true);
@@ -274,8 +264,7 @@ void ModelListViewController::SetSortOrder(SortOrder order) {
 }
 
 void ModelListViewController::Refilter(bool keepPage) {
-    // refreshing the same page keeps the scroll position;
-    // a new filter, sort or type starts at the top
+    // same page: keep the scroll position; new filter, sort or type: back to the top
     keepScrollOnce = keepPage;
     auto& browser = Browser::Get();
     auto const& d = browser.Data(currentType);
@@ -298,7 +287,6 @@ void ModelListViewController::ShowPage() {
     for (int i = page * PageSize; i < std::min<int>(filtered.size(), (page + 1) * PageSize); i++)
         pageEntries.push_back(filtered[i]);
 
-    // notice line
     std::string notice;
     if (!Browser::IsCustomModelsLoaded())
         notice = "<color=#FF8A8A>Custom Models is not installed: downloaded models will not show up in game.</color>";
@@ -308,7 +296,6 @@ void ModelListViewController::ShowPage() {
     if (noticeText->get_gameObject()->get_activeSelf() != !notice.empty())
         noticeText->get_gameObject()->SetActive(!notice.empty());
 
-    // loading / empty states
     if (loadingControl) {
         auto noun = std::string(TypeNoun(currentType));
         switch (d.status) {
@@ -374,13 +361,12 @@ void ModelListViewController::ShowPage() {
                  pageEntries.size(), tableSource ? tableSource->rowHeight : 0.0f);
     }
 
-    // thumbnails for this page only
     UnityW<ModelListViewController> self(this);
     for (int i = 0; i < static_cast<int>(pageEntries.size()); i++) {
         auto const& model = d.models[pageEntries[i]];
         std::vector<std::string> urls = {ThumbnailUrl(model, 200)};
         if (!model.animated)
-            urls.push_back(OriginalImageUrl(model));  // in case there's no thumbnail
+            urls.push_back(OriginalImageUrl(model));
         browser.GetSprite(urls, [self, generation, i](Sprite* sprite) mutable {
             if (!self || self->pageGeneration != generation || !sprite || i >= self->list->data.size())
                 return;
@@ -415,7 +401,6 @@ void ModelListViewController::FillPageTexts() {
 }
 
 void ModelListViewController::RefreshCells() {
-    // only when the table shows exactly the current data
     if (!list || !list->tableView || list->data.size() != static_cast<int>(pageEntries.size()))
         return;
     list->tableView->RefreshCellsContent();
@@ -427,7 +412,6 @@ void ModelListViewController::RefreshPageTexts() {
 }
 
 bool ModelListViewController::AddGameScrollBar(Transform* listRoot, std::vector<GameObject*> const& pageArrows) {
-    // same scroll bar as the game's song list
     auto ours = list->tableView ? Raw(list->tableView->_scrollView) : nullptr;
     if (!ours)
         return false;
@@ -459,7 +443,6 @@ bool ModelListViewController::AddGameScrollBar(Transform* listRoot, std::vector<
     if (!element)
         element = clone->AddComponent<LayoutElement*>();
     element->set_ignoreLayout(true);
-    // just outside the cards, on the right
     PlaceRect(clone->get_transform(), {1, 0}, {1, 1}, {0, 0.5f}, {1.5f, 0}, {width, 0});
 
     auto upName = static_cast<std::string>(source->_pageUpButton->get_gameObject()->get_name());
@@ -479,7 +462,6 @@ bool ModelListViewController::AddGameScrollBar(Transform* listRoot, std::vector<
         return false;
     }
 
-    // hide BSML's "^" / "v" rows
     for (auto arrow : pageArrows) {
         if (!list->tableView->get_transform()->IsChildOf(arrow->get_transform()))
             arrow->SetActive(false);
@@ -491,13 +473,11 @@ bool ModelListViewController::AddGameScrollBar(Transform* listRoot, std::vector<
             button->get_gameObject()->SetActive(false);
     }
 
-    // some of BSML's arrows sit inside the table: hide every button that
-    // isn't an Install button or part of our scroll bar
+    // some of BSML's arrows sit inside the table: hide every other button
     for (auto old : {Raw(ours->_pageUpButton), Raw(ours->_pageDownButton)}) {
         if (old)
             old->get_gameObject()->SetActive(false);
     }
-    // never hide a parent of the table
     Transform* tableTransform = list->tableView->get_transform().ptr();
     auto hideIfStray = [&](Component* c) {
         Transform* t = c->get_transform().ptr();
@@ -511,7 +491,6 @@ bool ModelListViewController::AddGameScrollBar(Transform* listRoot, std::vector<
     // the arrows are ClickableImages, not buttons
     for (auto image : listRoot->GetComponentsInChildren<BSML::ClickableImage*>(true))
         hideIfStray(image);
-    // log the list's geometry, handy for layout work
     auto describe = [](char const* what, Transform* t) {
         auto rect = t ? t->GetComponent<RectTransform*>() : nullptr;
         if (!rect)
@@ -562,7 +541,6 @@ void ModelListViewController::DecorateCell(HMUI::TableCell* cell, int idx) {
         if (auto element = button->GetComponent<LayoutElement*>())
             element->set_ignoreLayout(true);
         PlaceRect(button, {1, 0.5f}, {1, 0.5f}, {1, 0.5f}, {-1, 0}, {22, 9.0f});
-        // bigger cover; shift the texts right and keep them clear of the button
         if (auto level = il2cpp_utils::try_cast<GlobalNamespace::LevelListTableCell>(cell).value_or(nullptr)) {
             float grow = 0;
             if (auto cover = Raw(level->_coverImage)) {

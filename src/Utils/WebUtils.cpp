@@ -95,7 +95,7 @@ namespace WebUtils {
             curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
             curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeoutSeconds);
             curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
-            // Same as SongDownloader: Quest's libcurl has no CA bundle.
+            // Quest's libcurl has no CA bundle (same fix as SongDownloader)
             curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
         }
     }

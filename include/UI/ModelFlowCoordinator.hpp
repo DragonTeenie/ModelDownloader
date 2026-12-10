@@ -18,8 +18,6 @@ DECLARE_CLASS_CODEGEN(ModelDownloader, ModelFlowCoordinator, HMUI::FlowCoordinat
 };
 
 namespace ModelDownloader {
-    /// The detail view of the open flow coordinator (null when closed).
     ModelDetailViewController* GetDetailView();
-    /// The list view of the open flow coordinator (null when closed).
     ModelListViewController* GetListView();
 }

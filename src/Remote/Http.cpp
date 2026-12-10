@@ -42,9 +42,7 @@ namespace QuestSaber::Remote::Http {
     namespace {
         constexpr int MaxRedirects = 5;
 
-        // ---- CA store ------------------------------------------------------------
-        // Quest's libcurl has no CA bundle, so load Android's PEM roots
-        // into one blob for curl.
+        // Quest's libcurl has no CA bundle, so load Android's roots ourselves
         std::once_flag caOnce;
         std::string caBlob;
 
@@ -99,7 +97,7 @@ namespace QuestSaber::Remote::Http {
         size_t AppendString(void* data, size_t size, size_t n, std::string* out) {
             size_t length = size * n;
             if (out->size() + length > 8 * 1024 * 1024)
-                return 0;  // no API answer is this large
+                return 0;
             out->append(static_cast<char*>(data), length);
             return length;
         }
@@ -183,8 +181,6 @@ namespace QuestSaber::Remote::Http {
         }
     }
 
-    // ---- Client -------------------------------------------------------------------
-
     Client::Client() { curl = curl_easy_init(); }
 
     Client::~Client() {
@@ -207,7 +203,7 @@ namespace QuestSaber::Remote::Http {
                 response.error = "host not allowed (" + HostOf(url) + ")";
                 return response;
             }
-            curl_easy_reset(handle);  // keeps the connection cache: keep-alive survives
+            curl_easy_reset(handle);
             BaseOptions(handle);
             curl_easy_setopt(handle, CURLOPT_URL, url.c_str());
             curl_easy_setopt(handle, CURLOPT_TIMEOUT, 30L);
@@ -264,8 +260,6 @@ namespace QuestSaber::Remote::Http {
 
     Response Client::PostJson(std::string const& url, std::string const& json) { return Perform(url, &json, "application/json", {}); }
 
-    // ---- Downloads ------------------------------------------------------------------
-
     namespace {
         struct DownloadState {
             FILE* file = nullptr;
@@ -302,7 +296,7 @@ namespace QuestSaber::Remote::Http {
                 return 1;
             }
             if (total > 0 && static_cast<uint64_t>(total) > state->maxBytes) {
-                state->tooLarge = true;  // Content-Length already says it is too big
+                state->tooLarge = true;
                 return 1;
             }
             if (options.progress && total > 0) {
@@ -351,8 +345,7 @@ namespace QuestSaber::Remote::Http {
             curl_easy_reset(curl);
             BaseOptions(curl);
             curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-            curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, nullptr);  // raw bytes, so Content-Length can be checked
-            // no total timeout for big files, but give up when stalled
+            curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, nullptr);
             curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
             curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
             curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteToFile);
@@ -399,7 +392,6 @@ namespace QuestSaber::Remote::Http {
             } else {
                 curl_off_t length = -1;
                 curl_easy_getinfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &length);
-                // downloads aren't gzipped, so the sizes should match
                 if (length > 0 && static_cast<uint64_t>(length) != state.written) {
                     result.error = "The download was incomplete.";
                     result.retryable = true;

@@ -34,10 +34,9 @@ namespace QuestSaber::Remote::Semver {
             return true;
         }
 
-        // A version with possibly missing/wildcard parts: "1", "1.2", "1.x", "*".
         struct Partial {
             Version version;
-            int parts = 0;  // number of concrete numeric parts (0..3)
+            int parts = 0;
         };
 
         std::optional<Partial> ParsePartial(std::string_view text) {
@@ -106,7 +105,6 @@ namespace QuestSaber::Remote::Semver {
             return v;
         }
 
-        // Expands one comparator token into primitive comparators.
         bool Expand(std::string_view token, std::vector<Comparator>& out) {
             token = Trim(token);
             if (token.empty() || token == "*" || token == "x" || token == "X")
@@ -125,7 +123,7 @@ namespace QuestSaber::Remote::Semver {
             auto v = partial->version;
             int parts = partial->parts;
             if (op.empty())
-                op = "^";  // semver crate default
+                op = "^";
             if (op == "=" || ((op == "^" || op == "~") && parts == 0)) {
                 if (parts == 0)
                     return true;
@@ -169,12 +167,10 @@ namespace QuestSaber::Remote::Semver {
                 out.push_back({Comparator::Lt, v});
                 return true;
             }
-            // "<="
             out.push_back(parts == 3 ? Comparator{Comparator::Le, v} : Comparator{Comparator::Lt, Bump(v, parts - 1)});
             return true;
         }
 
-        // A "1.2.3 - 2.0.0" style hyphen range is not used by qmods; tokens are split on ',' and spaces.
         std::optional<bool> MatchSet(Version const& version, std::string_view set) {
             std::vector<Comparator> comparators;
             std::string token;
@@ -206,7 +202,7 @@ namespace QuestSaber::Remote::Semver {
                     c.version.patch == version.patch)
                     anyPre = true;
             }
-            // Pre-releases only match when a comparator names the same core version.
+            // pre-releases only match a comparator with the same core version
             if (!version.pre.empty() && !anyPre)
                 return false;
             return true;

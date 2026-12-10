@@ -11,8 +11,7 @@
 
 #include <string>
 
-// "QuestSaber Remote" in Mod Settings: pairing, status, recent activity and settings.
-// Reads RemoteService snapshots twice a second while open (no IO on the main thread).
+// "QuestSaber Remote" in Mod Settings. Polls the service snapshot twice a second, no IO on the main thread.
 DECLARE_CLASS_CODEGEN(QuestSaber, RemoteViewController, HMUI::ViewController) {
     DECLARE_OVERRIDE_METHOD_MATCH(void, DidActivate, &HMUI::ViewController::DidActivate, bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling);
     DECLARE_OVERRIDE_METHOD_MATCH(void, DidDeactivate, &HMUI::ViewController::DidDeactivate, bool removedFromHierarchy, bool screenSystemDisabling);

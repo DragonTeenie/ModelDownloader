@@ -71,7 +71,6 @@ void ModelFilterViewController::DidActivate(bool firstActivation, bool, bool) {
         fitter = panel->get_gameObject()->AddComponent<ContentSizeFitter*>();
     fitter->set_verticalFit(ContentSizeFitter::FitMode::PreferredSize);
     fitter->set_horizontalFit(ContentSizeFitter::FitMode::PreferredSize);
-    // anchored at the top so new sections grow downwards
     auto rect = panel->GetComponent<RectTransform*>();
     rect->set_anchorMin({0.5f, 1});
     rect->set_anchorMax({0.5f, 1});
@@ -79,7 +78,6 @@ void ModelFilterViewController::DidActivate(bool firstActivation, bool, bool) {
     rect->set_anchoredPosition({0, -2});
     auto parent = panel->get_transform();
 
-    // ---- type ----
     Heading(parent, "Type");
     std::vector<std::string_view> typeNames;
     for (auto type : AllModelTypes)
@@ -93,7 +91,6 @@ void ModelFilterViewController::DidActivate(bool firstActivation, bool, bool) {
 
     Spacer(parent, 2);
 
-    // ---- sort ----
     Heading(parent, "Sort by");
     std::vector<std::string_view> sortNames(std::begin(SortOrderNames), std::end(SortOrderNames));
     auto current = SortOrderFromName(getModConfig().SortOrder.GetValue());

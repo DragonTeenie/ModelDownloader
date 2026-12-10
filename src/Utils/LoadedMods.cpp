@@ -9,8 +9,7 @@
 #include <string>
 
 namespace LoadedMods {
-    // Use the C API: its layout is stable across scotland2 versions,
-    // modloader::ModData isn't.
+    // C API: its layout is stable across scotland2 versions, modloader::ModData isn't
     bool Find(std::initializer_list<std::string_view> ids, void** handle) {
         auto results = modloader_get_loaded();
         bool found = false;

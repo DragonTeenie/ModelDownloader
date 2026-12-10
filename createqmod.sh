@@ -1,6 +1,5 @@
 #!/bin/sh
-# Linux/macOS equivalent of createqmod.ps1: packs mod.json, the cover and the
-# built libraries into a .qmod. Usage: sh createqmod.sh [QmodName]
+# Packs mod.json, the cover and the libraries into a .qmod. Usage: sh createqmod.sh [Name]
 set -e
 cd "$(dirname "$0")"
 qpm qmod build

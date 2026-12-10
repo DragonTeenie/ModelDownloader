@@ -41,7 +41,7 @@ namespace QuestSaber::Remote::QMod {
             return out;
         }
 
-        /// MBF only uses the last path component of mod/lib file entries.
+        // MBF only uses the last path component of these entries
         std::string FileNameOf(std::string const& path) {
             auto name = fs::path(path).filename().string();
             if (name.empty() || name == "." || name == "..")
@@ -53,7 +53,6 @@ namespace QuestSaber::Remote::QMod {
 
         constexpr std::array<std::string_view, 6> CoreMods = {"scotland2", "beatsaber-hook", "bsml", "custom-types", "songcore", "paper2_scotland2"};
 
-        /// Copies `from` to `to` through "<to>.tmp" + rename.
         bool CopyAtomic(fs::path const& from, fs::path const& to) {
             std::error_code ec;
             fs::create_directories(to.parent_path(), ec);
@@ -174,7 +173,6 @@ namespace QuestSaber::Remote::QMod {
             if (existing == mods.end() || (!existing->second.installed && mod.installed))
                 mods[manifest->id] = std::move(mod);
         }
-        // A mod only counts as installed when its required dependencies are installed and in range.
         bool changed = true;
         while (changed) {
             changed = false;
@@ -291,7 +289,7 @@ namespace QuestSaber::Remote::QMod {
             return result;
         }
         if (!present && !dep.required) {
-            result.ok = true;  // optional and absent: fine
+            result.ok = true;
             return result;
         }
         if (present && inRange && !existing->second.installed) {
@@ -366,7 +364,7 @@ namespace QuestSaber::Remote::QMod {
         auto newVersion = *Semver::Parse(manifest->version);
         if (auto existing = Find(manifest->id); existing && existing->installed) {
             if (Semver::Compare(*Semver::Parse(existing->manifest.version), newVersion) >= 0) {
-                result.ok = true;  // same or newer already installed: nothing to do
+                result.ok = true;
                 return result;
             }
         }
@@ -376,7 +374,7 @@ namespace QuestSaber::Remote::QMod {
                 return result;
             }
         }
-        // Upgrading must not break mods that depend on this one (MBF check_dependency_compatibility).
+        // upgrading must not break mods that depend on this one (MBF does the same check)
         for (auto const& [otherId, other] : mods) {
             if (otherId == manifest->id || !other.installed)
                 continue;
@@ -387,7 +385,6 @@ namespace QuestSaber::Remote::QMod {
                 }
             }
         }
-        // Dependencies first, like MBF.
         for (auto const& dep : manifest->dependencies) {
             auto r = EnsureDependency(dep, download, tmpDir, depth);
             if (!r.ok) {
@@ -397,7 +394,6 @@ namespace QuestSaber::Remote::QMod {
             result.changed = result.changed || r.changed;
         }
 
-        // Extract to a hidden folder, then rename: no half package is ever visible.
         std::error_code ec;
         fs::path packages(PackagesDir());
         fs::create_directories(packages, ec);
@@ -411,7 +407,6 @@ namespace QuestSaber::Remote::QMod {
             return result;
         }
 
-        // Replace the old version (keeping libraries other mods still use).
         if (auto existing = mods.find(manifest->id); existing != mods.end()) {
             RemoveModFiles(existing->second);
             fs::remove_all(existing->second.folder, ec);
@@ -462,7 +457,7 @@ namespace QuestSaber::Remote::QMod {
         }
         result.modName = ModName(it->second.manifest);
         if (!it->second.installed) {
-            result.ok = true;  // already uninstalled
+            result.ok = true;
             return result;
         }
         for (auto const& [otherId, other] : mods) {

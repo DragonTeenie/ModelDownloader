@@ -60,7 +60,7 @@ namespace {
         }
     }
 
-    /// Text in a fixed-size box, so TMP never resizes the layout.
+    // fixed-size box so TMP never resizes the layout
     TMPro::TextMeshProUGUI* Text(UnityEngine::Transform* parent, float size, float height, bool center = true) {
         auto text = BSML::Lite::CreateText(parent, "", TMPro::FontStyles::Normal, size);
         text->set_enableWordWrapping(true);
@@ -113,7 +113,6 @@ namespace {
         return std::to_string(seconds / 86400) + " d ago";
     }
 
-    /// One line per activity item.
     std::string Short(std::string const& s) {
         constexpr size_t Max = 40;
         if (s.size() <= Max)
@@ -122,7 +121,6 @@ namespace {
     }
 
     std::string Escape(std::string const& s) {
-        // server text is shown as-is, no rich text
         return ModelDownloader::NoParse(s);
     }
 
@@ -140,12 +138,10 @@ namespace {
 void RemoteViewController::DidActivate(bool firstActivation, bool, bool) {
     if (firstActivation) {
         get_gameObject()->AddComponent<HMUI::Touchable*>();
-        // One scrollable column with fixed-height rows, like other mods' settings.
         auto container = BSML::Lite::CreateScrollableSettingsContainer(get_transform());
         scrollContent = container->get_transform();
-        // The scroll view has to match the screen size, or it never scrolls.
+        // the scroll view has to match the screen size, or it never scrolls
         scrollView = container->GetComponentInParent<BSML::ScrollableContainer*>(true);
-        // only stretch the outer object, BSML's inner layout stays
         UnityEngine::Transform* top = scrollContent;
         while (top->get_parent() && top->get_parent() != get_transform())
             top = top->get_parent();
@@ -162,7 +158,6 @@ void RemoteViewController::DidActivate(bool firstActivation, bool, bool) {
         page->set_padding(UnityEngine::RectOffset::New_ctor(0, 0, 1, 4));
         auto parent = page->get_transform();
 
-        // ---- connection ----
         Heading(parent, "Connection");
         statusText = Text(parent, 3.8f, 9, false);
         accountsText = Text(parent, 3.0f, 4.5f, false);
@@ -195,7 +190,7 @@ void RemoteViewController::DidActivate(bool firstActivation, bool, bool) {
                 confirmResetUntil = -1;
                 RemoteService::Get().Reset();
             } else {
-                confirmResetUntil = now + 5;  // second press within 5 s confirms
+                confirmResetUntil = now + 5;
             }
             Refresh();
         });
@@ -204,7 +199,6 @@ void RemoteViewController::DidActivate(bool firstActivation, bool, bool) {
         restartText = Text(parent, 3.2f, 5, false);
         restartText->set_color({1.0f, 0.85f, 0.4f, 1.0f});
 
-        // ---- settings ----
         Spacer(parent, 2);
         Heading(parent, "Settings");
         auto settings = Glue::ConfigSettings();
@@ -224,7 +218,6 @@ void RemoteViewController::DidActivate(bool firstActivation, bool, bool) {
                                                static_cast<UnityEngine::Component*>(notifyToggle)})
             SetSize(toggle, Width, 8);
 
-        // ---- recent activity ----
         Spacer(parent, 2);
         activityHeading = Heading(parent, "Recent activity");
         activityText = Text(parent, 3.0f, 4, false);
@@ -260,7 +253,6 @@ void RemoteViewController::Refresh() {
     float now = UnityEngine::Time::get_time();
     bool confirming = now < confirmResetUntil;
 
-    // status line
     std::string status = std::string("<color=") + StatusColor(s.connection) + ">" + Escape(s.statusText) + "</color>";
     if (!s.certificatesVerified)
         status += "\n<size=75%><color=#FFB060>Secure connections cannot be verified.</color></size>";
@@ -302,7 +294,6 @@ void RemoteViewController::Refresh() {
                                                         (s.pendingModChanges == 1 ? " mod change." : " mod changes.")
                                                   : "";
 
-    // a few lines, newest first
     constexpr size_t MaxActivity = 3;
     std::string activity;
     size_t activityLines = 0;
@@ -349,7 +340,6 @@ void RemoteViewController::Refresh() {
     Show(resetButton, s.enabled && s.linked && !s.pairingActive);
     BSML::Lite::SetButtonText(resetButton, confirming ? "Press again" : "Unlink");
 
-    // rows were shown or hidden: rebuild and update the scroll height
     if (layoutDirty && scrollContent) {
         layoutDirty = false;
         if (auto rect = il2cpp_utils::try_cast<UnityEngine::RectTransform>(scrollContent).value_or(nullptr))

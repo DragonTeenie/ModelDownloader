@@ -23,7 +23,6 @@ namespace ModelDownloader {
             auto const& v = it->value;
             if (v.IsString())
                 return std::string(v.GetString(), v.GetStringLength());
-            // ids have been seen as strings, but accept numbers too
             if (v.IsInt64())
                 return std::to_string(v.GetInt64());
             if (v.IsUint64())
@@ -141,7 +140,7 @@ namespace ModelDownloader {
             m.likes = GetInt(entry, "likes");
             m.dislikes = GetInt(entry, "dislikes");
             m.date = GetString(entry, "date");
-            // the id must be a plain number, it ends up in URLs and file names
+            // ends up in URLs and file names, so digits only
             if (m.id.empty() || !std::all_of(m.id.begin(), m.id.end(), [](char c) { return c >= '0' && c <= '9'; }))
                 continue;
             if (m.name.empty())
@@ -254,20 +253,17 @@ namespace ModelDownloader {
         std::string name;
         name.reserve(base.size());
         for (unsigned char c : base) {
-            // control characters and characters that are invalid on FAT/exFAT style storage
             if (c < 0x20 || c == 0x7F || c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|')
                 continue;
             name += static_cast<char>(c);
         }
-        // remove every ".." so the name can never point at a parent directory
+        // drop every ".." so the name can never point at a parent folder
         for (size_t pos; (pos = name.find("..")) != std::string::npos;)
             name.erase(pos, 2);
         name = Trim(name);
-        // no hidden files / leading dots
         while (!name.empty() && name.front() == '.')
             name.erase(0, 1);
         if (!requiredExtension.empty() && !EndsWithIgnoreCase(name, requiredExtension)) {
-            // strip a trailing dot before appending, e.g. "name." -> "name.whacker"
             while (!name.empty() && name.back() == '.')
                 name.pop_back();
             if (!name.empty())
@@ -275,7 +271,6 @@ namespace ModelDownloader {
         }
         if (name.size() <= requiredExtension.size())
             return {};
-        // keep well under the usual 255 byte limit, preserving the extension
         constexpr size_t maxLen = 200;
         if (name.size() > maxLen)
             name = name.substr(0, maxLen - requiredExtension.size()) + std::string(requiredExtension);
@@ -420,7 +415,6 @@ namespace ModelDownloader {
             }
         }
 
-        /// Decodes the entity starting at text[pos] ('&'); returns its length or 0.
         size_t DecodeEntity(std::string_view text, size_t pos, std::string& out) {
             auto end = text.find(';', pos);
             if (end == std::string_view::npos || end - pos > 10)
@@ -493,7 +487,7 @@ namespace ModelDownloader {
         if (text.find('&') == std::string_view::npos)
             return std::string(text);
         auto once = DecodeOnce(text);
-        // PHP sites often encode twice ("&amp;#039;"); one more pass handles that
+        // QuestSaber sometimes encodes twice ("&amp;#039;")
         if (once.find('&') != std::string::npos && text.find("&amp;") != std::string_view::npos)
             return DecodeOnce(once);
         return once;

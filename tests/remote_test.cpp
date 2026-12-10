@@ -1,6 +1,4 @@
-// Host-side tests for the remote module's pure parts: path/host safety,
-// semver, protocol parsing, command whitelist, state persistence, zip and
-// qmod install/uninstall (with a fake game folder). Run: sh tests/run.sh
+// Remote tests with a fake game folder. Run: sh tests/run.sh
 
 #include "Remote/Protocol.hpp"
 #include "Remote/QMod.hpp"
@@ -97,7 +95,7 @@ static void TestSafety(std::string const& root) {
 
     CHECK_EQ(HttpsHost("https://User@CDN.BeatSaver.com:443/x").value_or(""), "cdn.beatsaver.com");
     CHECK(!HttpsHost("http://questsaber.com/"));
-    // redirect targets with raw spaces (download_model.php does this) must become valid URLs
+    // download_model.php sends redirects with raw spaces
     CHECK_EQ(EscapeUrl("https://questsaber.com/sabers/100481/Download/JCKIE - GalaxyFlick.whacker"),
              std::string("https://questsaber.com/sabers/100481/Download/JCKIE%20-%20GalaxyFlick.whacker"));
     CHECK_EQ(EscapeUrl("https://x.com/a%20b/R\xC3\xA9\"<>{}|^`\\?q=1&r=2#f"),
@@ -222,8 +220,8 @@ static void TestCommands() {
     CHECK(std::get<std::string>(ParseCommand("format sdcard", "")).starts_with("Unsupported command"));
     auto p = ParsePayload(R"({"target_name":"Cool.whacker","title":"T","download_missing":true})");
     CHECK(p.targetName == "Cool.whacker" && p.title == "T" && p.downloadMissing);
-    CHECK(ParsePayload(R"({})").downloadMissing);                           // songs by default
-    CHECK(!ParsePayload(R"({"download_missing":false})").downloadMissing);  // unless explicitly off
+    CHECK(ParsePayload(R"({})").downloadMissing);
+    CHECK(!ParsePayload(R"({"download_missing":false})").downloadMissing);
     CHECK(ParsePayload("https://questsaber.com/x").url == "https://questsaber.com/x");
     CHECK_EQ(get("install saber 5", R"({"name":"Neon"})").Describe(), "Saber \"Neon\"");
 }
@@ -233,7 +231,7 @@ static void TestState(std::string const& dir) {
     auto state = LoadState(path);
     CHECK(state.deviceUid.size() == 32);
     auto uid = state.deviceUid;
-    CHECK(LoadState(path).deviceUid == uid);  // never regenerated
+    CHECK(LoadState(path).deviceUid == uid);
     for (int i = 1; i <= 600; i++)
         state.RecordDone({i, i % 2 == 0, i % 2 ? "err" : "", "t", 100});
     CHECK(state.done.size() == RemoteState::MaxDone);
@@ -250,7 +248,7 @@ static void TestState(std::string const& dir) {
     CHECK(loaded.modelIndex["saber:1"] == "/x/y.whacker" && loaded.mods["noodle"].installedTimestamp == 42);
     CHECK(!fs::exists(path + ".tmp"));
 
-    // inbox: fetched tasks are kept until done, in server order, without duplicates
+    // inbox: kept until done, in server order, no duplicates
     RemoteState box;
     box.deviceUid = uid;
     CHECK(box.AddToInbox({{12, "install saber 1", "", 5}, {11, "install song ab", "", 5}, {13, "delete model 2", "", 1}}));
@@ -334,7 +332,6 @@ static void TestQMod(std::string const& root) {
     CHECK(fs::exists(root + "/Packages/1.40.8_7379/topmod_v2.0.0/mod.json"));
     CHECK(fs::exists(root + "/Packages/1.40.8_7379/basemod_v1.0.0/mod.json"));
 
-    // reload from disk: both installed
     QMod::Manager reloaded("1.40.8_7379", "modeldownloader");
     reloaded.Load();
     CHECK(reloaded.Find("topmod") && reloaded.Find("topmod")->installed && reloaded.Find("basemod")->installed);
@@ -344,7 +341,6 @@ static void TestQMod(std::string const& root) {
     r = reloaded.InstallFile(top, download, tmp);
     CHECK(r.ok && !r.changed);
 
-    // protections
     CHECK(!reloaded.Uninstall("basemod").ok);  // still needed by topmod
     CHECK(!reloaded.Uninstall("modeldownloader").ok);
     CHECK(!reloaded.Uninstall("songcore").ok);

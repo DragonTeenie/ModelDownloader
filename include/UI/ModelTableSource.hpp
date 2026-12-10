@@ -8,8 +8,7 @@
 
 #include <functional>
 
-// Wraps BSML's list data source: same cells, a bit taller, and the view gets
-// to decorate each one (Install button), recycled cells included.
+// BSML's list cells, a bit taller, with an Install button the view fills in.
 DECLARE_CLASS_CODEGEN_INTERFACES(ModelDownloader, ModelTableSource, UnityEngine::MonoBehaviour, HMUI::TableView::IDataSource*) {
     DECLARE_INSTANCE_FIELD(BSML::CustomListTableData*, inner);
     DECLARE_INSTANCE_FIELD(float, rowHeight);

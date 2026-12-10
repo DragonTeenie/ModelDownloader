@@ -34,16 +34,13 @@ namespace QuestSaber::Remote::Glue {
     namespace {
         constexpr char const* FallbackGameVersion = "1.40.8_7379";
 
-        GameState gameState = GameState::Loading;  // main thread
+        GameState gameState = GameState::Loading;
         bool optionalModsChecked = false;
         bool focusSubscribed = false;
         std::atomic<bool> songCoreLoaded{false};
         std::atomic<bool> playlistsLoaded{false};
         void* songCoreHandle = nullptr;
 
-        // ---- optional mods ------------------------------------------------------------
-
-        /// Run at late_load and again at the first menu (all mods are loaded by then).
         void CheckOptionalMods(bool menu) {
             if (menu && optionalModsChecked)
                 return;
@@ -59,7 +56,7 @@ namespace QuestSaber::Remote::Glue {
             LOG_INFO("Optional mods: SongCore {}, PlaylistManager {}", songCoreLoaded.load(), playlistsLoaded.load());
         }
 
-        /// SongCore::API::Loading::RefreshSongs(bool), looked up at runtime so SongCore stays optional.
+        // looked up at runtime so SongCore stays optional
         bool refreshPending = false;
 
         void RefreshSongs() {
@@ -77,10 +74,8 @@ namespace QuestSaber::Remote::Glue {
                 return;
             }
             LOG_INFO("Refreshing SongCore");
-            refresh(false);  // asynchronous inside SongCore
+            refresh(false);
         }
-
-        // ---- toasts ----------------------------------------------------------------------
 
         std::deque<std::string> pendingToasts;
         bool toastVisible = false;
@@ -109,8 +104,6 @@ namespace QuestSaber::Remote::Glue {
             pendingToasts.push_back(std::move(text));
             ShowNextToast();
         }
-
-        // ---- game state ------------------------------------------------------------------
 
         void SetGameState(GameState state) {
             if (state == gameState)
@@ -187,7 +180,6 @@ namespace QuestSaber::Remote::Glue {
             gameVersion = static_cast<std::string>(appVersion);
 
         Callbacks callbacks;
-        // worker thread -> main thread
         callbacks.notify = [](std::string const& text) {
             BSML::MainThreadScheduler::Schedule([text] { QueueToast(text); });
         };
