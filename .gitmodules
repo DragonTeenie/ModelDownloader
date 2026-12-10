@@ -1,0 +1,6 @@
+[submodule "include/libwebp"]
+	path = include/libwebp
+	url = https://github.com/webmproject/libwebp
+[submodule "include/zip"]
+	path = include/zip
+	url = https://github.com/kuba--/zip

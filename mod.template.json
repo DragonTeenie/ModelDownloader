@@ -1,0 +1,42 @@
+{
+  "_QPVersion": "1.1.0",
+  "name": "${mod_name}",
+  "id": "${mod_id}",
+  "modloader": "Scotland2",
+  "author": "dragonteenie",
+  "version": "${version}",
+  "packageId": "com.beatgames.beatsaber",
+  "packageVersion": "1.40.8_7379",
+  "description": "Browse and install custom sabers, notes and walls from QuestSaber.com in-game, and receive sabers, songs, playlists and mods sent from questsaber.com (QuestSaber remote).",
+  "coverImage": "cover.png",
+  "dependencies": [
+    {
+      "id": "custommodels",
+      "version": "^1.2.1",
+      "downloadIfMissing": "https://github.com/Metalit/CustomModels/releases/download/v1.2.1/CustomModels.qmod"
+    },
+    {
+      "id": "custom-types",
+      "version": "^0.18.3",
+      "downloadIfMissing": "https://github.com/QuestPackageManager/Il2CppQuestTypePatching/releases/download/v0.18.3/CustomTypes.qmod"
+    },
+    {
+      "id": "songcore",
+      "version": "^1.1.24",
+      "required": false,
+      "downloadIfMissing": "https://github.com/raineaeternal/Quest-SongCore/releases/download/v1.1.26/SongCore.qmod"
+    },
+    {
+      "id": "paper2_scotland2",
+      "version": "^4.6.4",
+      "downloadIfMissing": "https://github.com/Fernthedev/paperlog/releases/download/v4.6.4/paper2_scotland2.qmod"
+    }
+  ],
+  "modFiles": [],
+  "lateModFiles": [
+    "${binary}"
+  ],
+  "libraryFiles": [],
+  "fileCopies": [],
+  "copyExtensions": []
+}
