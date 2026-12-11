@@ -255,7 +255,7 @@ void RemoteViewController::Refresh() {
 
     std::string status = std::string("<color=") + StatusColor(s.connection) + ">" + Escape(s.statusText) + "</color>";
     if (!s.certificatesVerified)
-        status += "\n<size=75%><color=#FFB060>Secure connections cannot be verified.</color></size>";
+        status += "\n<size=75%><color=#FFB060>No trusted certificates found, so connections will fail</color></size>";
     else if (s.linked && s.enabled)
         status += "\n<size=75%><color=#8A8A8A>Last contact " + Ago(s.lastContact) + "</color></size>";
 

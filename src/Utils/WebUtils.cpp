@@ -1,6 +1,7 @@
 #include "Utils/WebUtils.hpp"
 
 #include "CustomLogger.hpp"
+#include "Remote/Http.hpp"
 
 #include "libcurl/shared/curl.h"
 #include "libcurl/shared/easy.h"
@@ -95,8 +96,7 @@ namespace WebUtils {
             curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
             curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeoutSeconds);
             curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
-            // Quest's libcurl has no CA bundle (same fix as SongDownloader)
-            curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+            QuestSaber::Remote::Http::ApplyTls(curl);
         }
     }
 

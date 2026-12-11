@@ -72,17 +72,6 @@ namespace QuestSaber::Remote::Http {
             LOG_ERROR("No system CA store found: HTTPS certificates cannot be verified");
         }
 
-        void ApplyTls(CURL* curl) {
-            std::call_once(caOnce, LoadCaStore);
-            bool verify = false;
-            if (!caBlob.empty()) {
-                curl_blob blob{caBlob.data(), caBlob.size(), CURL_BLOB_NOCOPY};
-                verify = curl_easy_setopt(curl, CURLOPT_CAINFO_BLOB, &blob) == CURLE_OK;
-            }
-            curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, verify ? 1L : 0L);
-            curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, verify ? 2L : 0L);
-        }
-
         void BaseOptions(CURL* curl) {
             curl_easy_setopt(curl, CURLOPT_USERAGENT, UserAgent().c_str());
             curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
@@ -407,6 +396,19 @@ namespace QuestSaber::Remote::Http {
         curl_easy_cleanup(curl);
         return result;
     }
+
+    void ApplyTls(void* handle) {
+        auto curl = static_cast<CURL*>(handle);
+        std::call_once(caOnce, LoadCaStore);
+        if (!caBlob.empty()) {
+            curl_blob blob{caBlob.data(), caBlob.size(), CURL_BLOB_NOCOPY};
+            curl_easy_setopt(curl, CURLOPT_CAINFO_BLOB, &blob);
+        }
+        // Always verify. Without certificates the handshake fails.
+        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
+        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
+    }
+
 
     bool VerifyingCertificates() {
         std::call_once(caOnce, LoadCaStore);

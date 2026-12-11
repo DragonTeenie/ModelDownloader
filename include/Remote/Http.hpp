@@ -69,5 +69,8 @@ namespace QuestSaber::Remote::Http {
 
     int64_t SteadyNow();
 
+    // Loads Android's CA and turns verification on.
+    void ApplyTls(void* curl);
+
     bool VerifyingCertificates();
 }
